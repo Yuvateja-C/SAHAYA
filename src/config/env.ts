@@ -14,7 +14,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
-  GROQ_MODEL: z.string().optional().default('llama-3.3-70b-versatile'),
+  GROQ_MODEL: z.string().optional().default('llama-3.1-8b-instant'),
   GEMINI_API_KEY: z.string().optional().default('development_key_placeholder'),
   GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
   NEXT_PUBLIC_APP_URL: z.string().optional().default('http://localhost:3000'),
