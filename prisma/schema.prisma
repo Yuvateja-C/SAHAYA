@@ -1,0 +1,190 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// 1. User Root Account
+model User {
+  id                    String                @id @default(uuid())
+  email                 String                @unique
+  passwordHash          String?
+  googleId              String?               @unique
+  displayName           String?
+  onboardingCompleted   Boolean               @default(false)
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  profile               UserProfile?
+  consents              ConsentRecord[]
+  valuedActivities      ValuedActivity[]
+  conversationSessions  ConversationSession[]
+  lifeChangeSignals     LifeChangeSignal[]
+  timelineEntries       TimelineEntry[]
+  actionPlanItems       UserActionPlanItem[]
+
+  @@index([email])
+  @@index([googleId])
+  @@map("users")
+}
+
+// 2. User Profile
+model UserProfile {
+  id                      String   @id @default(uuid())
+  userId                  String   @unique
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preferredName           String
+  communicationPreference String   @default("both") // "mostly_speaking" | "mostly_typing" | "both"
+  largeTextEnabled        Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@index([userId])
+  @@map("user_profiles")
+}
+
+// 3. Consent Record
+model ConsentRecord {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consentType   String   @default("data_processing_and_ai_analysis")
+  accepted      Boolean  @default(true)
+  policyVersion String   @default("1.0")
+  acceptedAt    DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@map("consent_records")
+}
+
+// 4. Valued Activity & Personal Baseline
+model ValuedActivity {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  category         String   @default("Everyday Routine")
+  isCustom         Boolean  @default(false)
+  importance       String   @default("very_important") // "very_important" | "important" | "somewhat_important"
+  currentlyRegular String   @default("yes")            // "yes" | "sometimes" | "rarely"
+  currentlyEasy    String   @default("yes")            // "yes" | "sometimes_difficult" | "often_difficult"
+  notes            String?  @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("valued_activities")
+}
+
+// 5. Conversation Session
+model ConversationSession {
+  id                String                @id @default(uuid())
+  userId            String
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            String                @default("in_progress") // "in_progress" | "completed" | "cancelled" | "ended_early" | "failed"
+  conversationState String                @default("START")
+  startedAt         DateTime              @default(now())
+  completedAt       DateTime?
+  turnsCount        Int                   @default(0)
+  activityFocus     String?
+  safeSummary       String?               @db.Text
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  messages          ConversationMessage[]
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("conversation_sessions")
+}
+
+// 6. Conversation Message
+model ConversationMessage {
+  id          String              @id @default(uuid())
+  sessionId   String
+  session     ConversationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role        String              // "user" | "assistant" | "system"
+  content     String              @db.Text
+  inputMethod String              @default("voice") // "voice" | "text"
+  timestamp   DateTime            @default(now())
+  safetyFlag  String              @default("none")  // "none" | "needs_attention"
+  createdAt   DateTime            @default(now())
+
+  @@index([sessionId])
+  @@index([timestamp])
+  @@map("conversation_messages")
+}
+
+// 7. Life Change Signal
+model LifeChangeSignal {
+  id                             String   @id @default(uuid())
+  userId                         String
+  user                           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceSessionId                String
+  activityName                   String
+  changeType                     String   // "reduced" | "stopped" | "changed" | "unknown"
+  reportedDifficulty             String?  @db.Text
+  wasEasierBefore                String   @default("unknown") // "true" | "false" | "unknown"
+  relatedActivities              Json     @default("[]")
+  possibleBarrierCategories      Json     @default("[]")
+  impactAreas                    Json     @default("[]")
+  safeSummary                    String?  @db.Text
+  needsProfessionalConsideration Boolean  @default(false)
+  safetyFlag                     String   @default("none")
+  createdAt                      DateTime @default(now())
+  updatedAt                      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("life_change_signals")
+}
+
+// 8. Timeline Entry
+model TimelineEntry {
+  id                String   @id @default(uuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType         String   // "activity_stopped" | "frequency_reduced" | "barrier_identified" | "pathway_explored" | "milestone_celebrated"
+  eventDate         DateTime @default(now())
+  title             String
+  description       String   @db.Text
+  relatedActivityId String?
+  relatedSignalId   String?
+  metadata          Json?
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+  @@index([eventDate])
+  @@map("timeline_entries")
+}
+
+// 9. User Action Plan Item (Phase 6 Personalized Action Navigator)
+model UserActionPlanItem {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceSignalId String?
+  actionKey      String
+  title          String
+  category       String    // "ACCESSIBILITY" | "ENVIRONMENT" | "ROUTINE" | "SOCIAL_SUPPORT" | "COMMUNICATION" | "INFORMATION_ACCESS" | "PROFESSIONAL_DISCUSSION" | "SELF_ADVOCACY" | "ACTIVITY_ADAPTATION"
+  priority       String    @default("MEDIUM") // "HIGH" | "MEDIUM" | "LOW"
+  status         String    @default("SAVED")  // "SUGGESTED" | "SAVED" | "IN_PROGRESS" | "COMPLETED" | "DISMISSED"
+  reason         String    @db.Text
+  suggestedSteps Json      @default("[]")
+  activityName   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  completedAt    DateTime?
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, actionKey])
+  @@map("user_action_plan_items")
+}

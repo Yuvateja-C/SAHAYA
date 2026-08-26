@@ -1,0 +1,22 @@
+import { IAIService } from './ai-provider.interface';
+import { GroqAIService } from './groq-ai.service';
+
+/**
+ * ============================================================================
+ * AI Service Factory & Singleton Resolver
+ * ============================================================================
+ * Exclusively uses Groq API (llama-3.3-70b-versatile).
+ */
+
+let aiServiceInstance: IAIService | null = null;
+
+export function getAIService(): IAIService {
+  if (!aiServiceInstance) {
+    aiServiceInstance = new GroqAIService();
+  }
+  return aiServiceInstance;
+}
+
+export * from './ai-provider.interface';
+export * from './groq-ai.service';
+
