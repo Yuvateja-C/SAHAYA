@@ -99,7 +99,7 @@ export class GroqAIService implements IAIService {
   private modelName: string;
 
   constructor() {
-    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
     const apiKey = env.GROQ_API_KEY || process.env.GROQ_API_KEY;
     if (apiKey && apiKey !== 'development_key_placeholder') {
       this.groq = new Groq({ apiKey });
@@ -147,10 +147,10 @@ export class GroqAIService implements IAIService {
           this.modelName,
           'llama-3.3-70b-versatile',
           'llama-3.1-8b-instant',
-          'llama3-70b-8192',
-          'llama3-8b-8192',
+          'llama-3.1-70b-versatile',
+          'qwen-2.5-32b',
+          'deepseek-r1-distill-llama-70b',
           'gemma2-9b-it',
-          'mixtral-8x7b-32768',
         ].filter(Boolean) as string[])
       );
 
@@ -176,21 +176,31 @@ export class GroqAIService implements IAIService {
           return validated;
         } catch (err: any) {
           lastError = err;
-          // If model is not found, decommissioned, or unauthorized, try next model in candidate list
+          // If model is not found, decommissioned, rate-limited, or unavailable, try next candidate
           const errMsg = (err?.message || '').toLowerCase();
           const errCode = (err?.error?.code || err?.code || '').toLowerCase();
+          const status = err?.status || err?.statusCode || (err?.response ? err.response.status : undefined);
           const isModelError =
             errMsg.includes('decommissioned') ||
             errMsg.includes('does not exist') ||
             errMsg.includes('model_not_found') ||
             errMsg.includes('not supported') ||
             errMsg.includes('access to it') ||
+            errMsg.includes('rate limit') ||
+            errMsg.includes('rate_limit') ||
+            errMsg.includes('tokens per minute') ||
+            errMsg.includes('requests per minute') ||
+            errMsg.includes('tpm') ||
+            errMsg.includes('rpm') ||
             errCode.includes('model_decommissioned') ||
             errCode.includes('model_not_found') ||
-            err?.status === 404;
+            errCode.includes('rate_limit_exceeded') ||
+            status === 404 ||
+            status === 429 ||
+            status === 400;
 
           if (isModelError) {
-            console.warn(`[GroqAIService] Model '${model}' unavailable (${errCode || errMsg}). Trying fallback candidate...`);
+            console.warn(`[GroqAIService] Model '${model}' unavailable (${errCode || errMsg || status}). Trying fallback candidate...`);
             continue;
           }
           // For non-model errors (e.g. invalid json, parse error), break and throw
