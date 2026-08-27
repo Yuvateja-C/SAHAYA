@@ -147,10 +147,7 @@ export class GroqAIService implements IAIService {
           this.modelName,
           'llama-3.3-70b-versatile',
           'llama-3.1-8b-instant',
-          'llama-3.1-70b-versatile',
-          'qwen-2.5-32b',
-          'deepseek-r1-distill-llama-70b',
-          'gemma2-9b-it',
+          'llama-3.1-70b-versatile'
         ].filter(Boolean) as string[])
       );
 
