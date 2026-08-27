@@ -99,7 +99,7 @@ export class GroqAIService implements IAIService {
   private modelName: string;
 
   constructor() {
-    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
     const apiKey = env.GROQ_API_KEY || process.env.GROQ_API_KEY;
     if (apiKey && apiKey !== 'development_key_placeholder') {
       this.groq = new Groq({ apiKey });
@@ -145,8 +145,8 @@ export class GroqAIService implements IAIService {
       const candidateModels = Array.from(
         new Set([
           this.modelName,
-          'llama-3.1-8b-instant',
           'llama-3.3-70b-versatile',
+          'llama-3.1-8b-instant',
           'llama3-70b-8192',
           'llama3-8b-8192',
           'gemma2-9b-it',
