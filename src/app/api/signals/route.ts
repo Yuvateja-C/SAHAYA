@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { requireAuth, getSessionUser } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { SignalService } from '@/services/signal.service';
 import { getAIService } from '@/services/ai';
 import { successResponse, errorResponse } from '@/lib/api-response';
@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    await requireAuth(request);
     const body = await request.json();
     const { statement } = body;
 
@@ -55,6 +56,9 @@ export async function POST(request: NextRequest) {
     const extractionResponse = await aiService.processConversationTurn(singleTurn);
     return successResponse(extractionResponse);
   } catch (error: any) {
+    if (error.message === 'UNAUTHORIZED') {
+      return errorResponse('Unauthorized. Please sign in.', 'UNAUTHORIZED', 401);
+    }
     console.error('[API /api/signals POST] Error:', error);
     if (
       error.message?.includes('GROQ_UNAVAILABLE') ||

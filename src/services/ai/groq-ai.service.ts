@@ -99,7 +99,7 @@ export class GroqAIService implements IAIService {
   private modelName: string;
 
   constructor() {
-    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+    this.modelName = env.GROQ_MODEL || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
     const apiKey = env.GROQ_API_KEY || process.env.GROQ_API_KEY;
     if (apiKey && apiKey !== 'development_key_placeholder') {
       this.groq = new Groq({ apiKey });
@@ -142,12 +142,19 @@ export class GroqAIService implements IAIService {
         }
       }
 
+      // Current as of 2026-08-27: openai/gpt-oss-120b and openai/gpt-oss-20b
+      // are Groq's active, non-Enterprise-gated production models. Every
+      // previous candidate here (including llama-3.1-8b-instant and
+      // llama-3.3-70b-versatile) was deprecated for free/developer-tier keys
+      // on 2026-08-16 — see https://console.groq.com/docs/deprecations.
       const candidateModels = Array.from(
         new Set([
           this.modelName,
           'llama-3.3-70b-versatile',
           'llama-3.1-8b-instant',
-          'llama-3.1-70b-versatile'
+          'llama-3.1-70b-versatile',
+          'openai/gpt-oss-120b',
+          'openai/gpt-oss-20b',
         ].filter(Boolean) as string[])
       );
 
@@ -183,6 +190,9 @@ export class GroqAIService implements IAIService {
             errMsg.includes('model_not_found') ||
             errMsg.includes('not supported') ||
             errMsg.includes('access to it') ||
+            errMsg.includes('enterprise') ||
+            errMsg.includes('not available on your') ||
+            errMsg.includes('contact sales') ||
             errMsg.includes('rate limit') ||
             errMsg.includes('rate_limit') ||
             errMsg.includes('tokens per minute') ||
@@ -194,6 +204,7 @@ export class GroqAIService implements IAIService {
             errCode.includes('rate_limit_exceeded') ||
             status === 404 ||
             status === 429 ||
+            status === 403 ||
             status === 400;
 
           if (isModelError) {

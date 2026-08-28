@@ -34,7 +34,7 @@ SAHAYA strictly adheres to non-diagnostic safety principles:
 - **Database & ORM**: PostgreSQL with [Prisma ORM](https://www.prisma.io/)
 - **Authentication**: Server-side session JWTs via `jose` stored in secure HTTP-only cookies with `bcryptjs` password hashing
 - **Styling**: Tailwind CSS with custom warm, accessible color tokens and senior-friendly typography
-- **AI Integration**: Server-side [Groq](https://groq.com/) SDK (`llama-3.3-70b-versatile`) with strict JSON schema validation via [Zod](https://zod.dev/)
+- **AI Integration**: Server-side [Groq](https://groq.com/) SDK (`openai/gpt-oss-120b`) with strict JSON schema validation via [Zod](https://zod.dev/)
 
 ---
 
@@ -68,7 +68,7 @@ AUTH_SECRET="your-secure-random-auth-secret-key-at-least-32-characters"
 
 # Groq AI API Key (Server-Side Only)
 GROQ_API_KEY="gsk_your_groq_api_key_here"
-GROQ_MODEL="llama-3.3-70b-versatile"
+GROQ_MODEL="openai/gpt-oss-120b"
 
 # Application Settings
 NEXT_PUBLIC_APP_URL="http://localhost:3000"

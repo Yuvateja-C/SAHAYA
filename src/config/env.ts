@@ -8,14 +8,20 @@ import { z } from 'zod';
  */
 
 const envSchema = z.object({
-  DATABASE_URL: z.string().optional().default('postgresql://user:password@localhost:5432/sahaya?schema=public'),
+  // No hardcoded fallback: a missing DATABASE_URL should fail clearly, not
+  // silently point at a nonexistent local database.
+  DATABASE_URL: z.string().optional(),
   DIRECT_URL: z.string().optional(),
-  AUTH_SECRET: z.string().optional().default('sahaya-default-dev-secret-at-least-32-chars-long-mvp'),
+  // No hardcoded fallback: a missing AUTH_SECRET should fail clearly, not
+  // silently sign sessions with a secret visible in the source code.
+  AUTH_SECRET: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
-  GROQ_MODEL: z.string().optional().default('llama-3.1-8b-instant'),
-  GEMINI_API_KEY: z.string().optional().default('development_key_placeholder'),
+  // llama-3.1-8b-instant / llama-3.3-70b-versatile were deprecated by Groq
+  // for free/developer-tier keys on 2026-08-16.
+  GROQ_MODEL: z.string().optional().default('openai/gpt-oss-120b'),
+  GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
   NEXT_PUBLIC_APP_URL: z.string().optional().default('http://localhost:3000'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -41,6 +47,19 @@ function validateEnv(): EnvConfig {
   if (!result.success) {
     console.warn('⚠️ Environment Variable Notice:', result.error.format());
     return envSchema.parse({});
+  }
+
+  // Fail loudly in production if a required secret is missing, rather than
+  // silently running with no database connection or a forgeable session key.
+  if (result.data.NODE_ENV === 'production') {
+    const missing: string[] = [];
+    if (!result.data.AUTH_SECRET) missing.push('AUTH_SECRET');
+    if (!result.data.DATABASE_URL) missing.push('DATABASE_URL');
+    if (missing.length > 0) {
+      throw new Error(
+        `Missing required production environment variable(s): ${missing.join(', ')}. Refusing to start with insecure defaults.`
+      );
+    }
   }
 
   return result.data;

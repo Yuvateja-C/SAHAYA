@@ -39,7 +39,7 @@ Configure the following environment variables in your hosting provider's dashboa
 | `DIRECT_URL` | **Yes** | Direct connection string for Prisma DDL / migrations | `postgresql://user:password@host:5432/dbname?sslmode=require` |
 | `AUTH_SECRET` | **Yes** | 32+ character random string for JWT signing | Generate via `openssl rand -base64 32` |
 | `GROQ_API_KEY` | **Yes** | Groq API Key for conversation processing | `gsk_...` |
-| `GROQ_MODEL` | No | Groq LLM model (default: `llama-3.3-70b-versatile`) | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | No | Groq LLM model (default: `openai/gpt-oss-120b`) | `openai/gpt-oss-120b` |
 | `GOOGLE_CLIENT_ID` | Optional | Google OAuth 2.0 Web Client ID | `...apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Optional | Google OAuth 2.0 Web Client Secret | `GOCSPX-...` |
 | `NEXT_PUBLIC_APP_URL` | **Yes** | Canonical production base URL | `https://your-domain.com` |

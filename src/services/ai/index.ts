@@ -5,7 +5,7 @@ import { GroqAIService } from './groq-ai.service';
  * ============================================================================
  * AI Service Factory & Singleton Resolver
  * ============================================================================
- * Exclusively uses Groq API (llama-3.3-70b-versatile).
+ * Exclusively uses Groq API (see groq-ai.service.ts for the active model).
  */
 
 let aiServiceInstance: IAIService | null = null;

@@ -32,6 +32,7 @@ function TodayContent() {
   const [activeActionItem, setActiveActionItem] = useState<UserActionPlanItem | null>(null);
   const [longitudinalPattern, setLongitudinalPattern] = useState<PatternSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [greeting, setGreeting] = useState('Good day');
 
   useEffect(() => {
@@ -43,6 +44,7 @@ function TodayContent() {
     async function loadData() {
       if (user) {
         try {
+          setLoadError(null);
           const [prof, acts, sigs, actionsData] = await Promise.all([
             apiClient.getProfile(),
             apiClient.getActivities(),
@@ -77,6 +79,7 @@ function TodayContent() {
           }
         } catch (err) {
           console.error('[TodayPage] Error loading dashboard data:', err);
+          setLoadError('We had trouble loading your daily space. Please refresh the page to try again.');
         } finally {
           setIsLoading(false);
         }
@@ -124,6 +127,12 @@ function TodayContent() {
           </Link>
         </div>
       </section>
+
+      {loadError && (
+        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm text-red-800">
+          {loadError}
+        </div>
+      )}
 
       {/* Main Focus Card: "Has anything you enjoy or regularly do become harder lately?" */}
       <Card variant="highlight" className="border-2 border-sahaya-300 p-8">

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { getAIService } from '@/services/ai';
 import { successResponse, errorResponse } from '@/lib/api-response';
 import { ConversationMessage } from '@/types';
-import { getSessionUser } from '@/lib/auth/session';
+import { requireAuth } from '@/lib/auth/session';
 import { UserService } from '@/services/user.service';
 
 const ConversationTurnRequestSchema = z.object({
@@ -28,7 +28,7 @@ const ConversationTurnRequestSchema = z.object({
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSessionUser(request);
+    const session = await requireAuth(request);
     const json = await request.json();
     const parseResult = ConversationTurnRequestSchema.safeParse(json);
 
@@ -42,17 +42,15 @@ export async function POST(request: NextRequest) {
 
     const { messages, userContext: inputUserContext } = parseResult.data;
 
-    // Load server-authenticated user context if session exists
+    // Load server-authenticated user context
     let resolvedUserContext = inputUserContext;
-    if (session) {
-      const profile = await UserService.getUserProfile(session.userId);
-      if (profile) {
-        resolvedUserContext = {
-          preferredName: profile.preferredName,
-          communicationPreference: profile.communicationPreference,
-          ...inputUserContext,
-        };
-      }
+    const profile = await UserService.getUserProfile(session.userId);
+    if (profile) {
+      resolvedUserContext = {
+        preferredName: profile.preferredName,
+        communicationPreference: profile.communicationPreference,
+        ...inputUserContext,
+      };
     }
 
     const aiService = getAIService();
@@ -64,6 +62,10 @@ export async function POST(request: NextRequest) {
 
     return successResponse(response);
   } catch (error: any) {
+    if (error.message === 'UNAUTHORIZED') {
+      return errorResponse('Unauthorized. Please sign in.', 'UNAUTHORIZED', 401);
+    }
+
     console.error('[API /api/conversation] Processing error:', error);
 
     if (

@@ -7,7 +7,13 @@ export const SESSION_COOKIE_NAME = 'sahaya_session';
 const SESSION_EXPIRY = '7d'; // 7 days session duration
 
 function getJwtSecretKey(): Uint8Array {
-  const secret = process.env.AUTH_SECRET || 'sahaya-mvp-default-development-auth-secret-key-min-32-chars';
+  const secret = process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new Error(
+      'AUTH_SECRET is not configured. Set a secure random 32+ character value in your environment ' +
+        '(e.g. `openssl rand -base64 32`). Refusing to fall back to a hardcoded default for security reasons.'
+    );
+  }
   return new TextEncoder().encode(secret);
 }
 
